@@ -1,13 +1,18 @@
 (function() {
   const ytmStore = window.__YTMD_HOOK__.ytmStore;
   const playerApi = window.__YTMD_HOOK__.ytmPlayerBar.playerApi;
+  // The player bar element resolved through the hook — the DOM moved it out
+  // of "ytmusic-app-layout>ytmusic-player-bar" (Google keeps reshuffling).
+  const playerBar = window.__YTMD_HOOK__.ytmPlayerBar.playerBars?.[0]
+    ?? document.querySelector("ytmusic-player-bar");
 
   function sendStoreState() {
     // We don't want to see everything in the store as there can be some sensitive data so we only send what's necessary to operate
     let state = ytmStore.getState();
 
     const videoId = playerApi.getPlayerResponse()?.videoDetails?.videoId;
-    const likeButtonData = document.querySelector("ytmusic-app-layout>ytmusic-player-bar").querySelector("ytmusic-like-button-renderer").data;
+    const likeButton = playerBar?.querySelector?.("ytmusic-like-button-renderer");
+    const likeButtonData = likeButton?.data ?? null;
     const defaultLikeStatus = likeButtonData?.likeStatus ?? "UNKNOWN";
     const storeLikeStatus = state.likeStatus.videos[videoId];
     
@@ -33,7 +38,7 @@
       let hasFullMetadata = false;
 
       // If playing from online sources this usually is filled out with the first dataupdated which is followed after dataloaded. While offline this is always filled
-      let currentItem = document.querySelector("ytmusic-app-layout>ytmusic-player-bar").currentItem;
+      let currentItem = playerBar?.currentItem ?? null;
       if (currentItem !== null && currentItem !== undefined) {
         hasFullMetadata = true;
 
@@ -55,7 +60,7 @@
       }
 
       let state = ytmStore.getState();
-      const likeButtonData = document.querySelector("ytmusic-app-layout>ytmusic-player-bar").querySelector("ytmusic-like-button-renderer").data;
+      const likeButtonData = playerBar?.querySelector?.("ytmusic-like-button-renderer")?.data ?? null;
       const defaultLikeStatus = likeButtonData?.likeStatus ?? "UNKNOWN";
       const storeLikeStatus = state.likeStatus.videos[videoDetails.videoId];
       

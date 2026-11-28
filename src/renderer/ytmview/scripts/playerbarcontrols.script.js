@@ -13,6 +13,7 @@
   }
 
   const ytmStore = window.__YTMD_HOOK__.ytmStore;
+  const playerBarEl = window.__YTMD_HOOK__.ytmPlayerBar.playerBars?.[0] ?? document.querySelector("ytmusic-player-bar");
 
   let ytmdControlButtons = {};
 
@@ -167,7 +168,7 @@
     }
   });
 
-  let rightControls = document.querySelector("ytmusic-app-layout>ytmusic-player-bar").querySelector(".right-controls-buttons");
+  let rightControls = playerBarEl.querySelector(".right-controls-buttons");
   let sleepTimerButton = document.createElement("yt-icon-button");
 
   let sleepTimerIcon = document.createElement("yt-icon");
@@ -412,7 +413,7 @@
               sleepTimerButton.classList.remove("active");
               sleepTimerButton.setAttribute("title", "Sleep timer off");
 
-              if (document.querySelector("ytmusic-app-layout>ytmusic-player-bar").playing) {
+              if (playerBarEl.playing) {
                 window.__YTMD_HOOK__.ytmPlayerBar.playerApi.pauseVideo();
 
                 document.body.dispatchEvent(
@@ -502,7 +503,7 @@
     let state = ytmStore.getState();
 
     // Update library button for current data
-    const currentMenu = document.querySelector("ytmusic-app-layout>ytmusic-player-bar").getMenuRenderer();
+    const currentMenu = playerBarEl.getMenuRenderer();
     if (currentMenu) {
       if (playlistButton.classList.contains("hidden")) {
         playlistButton.classList.remove("hidden");

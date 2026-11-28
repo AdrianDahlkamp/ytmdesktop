@@ -447,8 +447,33 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
       if (ytmView) {
         const requestId = crypto.randomUUID();
 
-        const playlistsResponseListener = (event: Electron.IpcMainEvent, playlists: Playlist[]) => {
+        const playlistsResponseListener = async (event: Electron.IpcMainEvent, playlists: Playlist[]) => {
           if (event.sender !== ytmView.webContents) return;
+
+          // Enrich each playlist with the cover image as base64 data URL.
+          // Reason: playlist covers live on different CDNs; some (e.g.
+          // gstatic) do not send access-control-allow-origin, so browser
+          // based consumers (OpenDeck/stream deck tiles) can not load them
+          // with crossOrigin="anonymous". Fetching here (Node) has no CORS
+          // restrictions.
+          await Promise.all(
+            (playlists as unknown as Record<string, unknown>[]).map(async playlist => {
+              const thumbnail = playlist?.thumbnail;
+              if (typeof thumbnail === "string" && thumbnail && !thumbnail.startsWith("data:")) {
+                try {
+                  const imageResponse = await fetch(thumbnail);
+                  if (imageResponse.ok) {
+                    const buffer = Buffer.from(await imageResponse.arrayBuffer());
+                    const contentType = imageResponse.headers.get("content-type") || "image/png";
+                    playlist.thumbnailData = `data:${contentType};base64,${buffer.toString("base64")}`;
+                  }
+                } catch {
+                  // No image data available then; thumbnail URL stays as-is
+                }
+              }
+            })
+          );
+
           response.send(playlists);
         };
         ipcMain.once(`ytmView:getPlaylists:response:${requestId}`, playlistsResponseListener);

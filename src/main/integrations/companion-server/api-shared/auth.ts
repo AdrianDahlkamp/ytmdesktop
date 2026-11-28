@@ -118,6 +118,8 @@ export function isAuthValid(store: Conf<StoreSchema>, authToken: string): [boole
 
 export function isAuthValidMiddleware(store: Conf<StoreSchema>, request: FastifyRequest, response: FastifyReply, next: HookHandlerDoneFunction) {
   const authToken = request.headers.authorization;
+  const [validSession, tokenId] = authToken ? isAuthValid(store, authToken) : [false, null];
+  console.log(`[ytmd-auth-debug] ${request.method} ${request.url} authHeaderPresent=${!!authToken} len=${authToken?.length ?? 0} valid=${validSession}`);
   if (!authToken) {
     response.code(401);
     response.send({
@@ -125,8 +127,6 @@ export function isAuthValidMiddleware(store: Conf<StoreSchema>, request: Fastify
     });
     return;
   }
-
-  const [validSession, tokenId] = isAuthValid(store, authToken);
 
   if (validSession) {
     request.authId = tokenId;

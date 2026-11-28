@@ -2,7 +2,8 @@
   const ytmStore = window.__YTMD_HOOK__.ytmStore;
 
   const videoId = window.__YTMD_HOOK__.ytmPlayerBar.playerApi.getPlayerResponse().videoDetails.videoId;
-  const likeButtonData = document.querySelector("ytmusic-app-layout>ytmusic-player-bar").querySelector("ytmusic-like-button-renderer").data;
+  const playerBarEl = window.__YTMD_HOOK__.ytmPlayerBar.playerBars?.[0] ?? document.querySelector("ytmusic-player-bar");
+  const likeButtonData = playerBarEl?.querySelector?.("ytmusic-like-button-renderer")?.data ?? null;
   
   let dislikeServiceEndpoint = null;
   let indifferentServiceEndpoint = null;
