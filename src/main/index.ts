@@ -24,6 +24,13 @@ import path from "path";
 import fs from "fs/promises";
 import electronSquirrelStartup from "electron-squirrel-startup";
 
+// Electron 44 (ozone auto) tries the Wayland platform first; on some systems
+// (KWin/Mesa combinations) the Wayland initialization fails outright and the
+// app exits before any window is created ("The platform failed to
+// initialize"). Anchor the platform to X11 explicitly — it has been stable
+// for this app on every tested system.
+app.commandLine.appendSwitch("ozone-platform-hint", "x11");
+
 import MemoryStore from "./memory-store";
 import playerStateStore, { PlayerState, VideoState } from "./player-state-store";
 import { MemoryStoreSchema, StoreSchema, TrayIconStyle } from "../shared/store/schema";
