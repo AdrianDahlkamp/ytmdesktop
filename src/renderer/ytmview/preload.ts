@@ -135,7 +135,15 @@ function createNavigationMenuArrows() {
   if (!pivotBar) {
     // New YTM UI
     const searchBar = document.querySelector("ytmusic-search-box");
+    if (!searchBar) {
+      console.error("[YTMD preload] navigation menu anchors not found, skipping history arrows");
+      return;
+    }
     const navBar = searchBar.parentNode;
+    if (!navBar) {
+      console.error("[YTMD preload] navigation menu parent not found, skipping history arrows");
+      return;
+    }
     navBar.insertBefore(historyForwardElement, searchBar);
     navBar.insertBefore(historyBackElement, historyForwardElement);
   } else {
@@ -176,7 +184,12 @@ async function hookPlayerApiEvents() {
 
 function overrideHistoryButtonDisplay() {
   // @ts-expect-error Style is reported as readonly but this still works
-  document.querySelector<HTMLElement>("#history-link .history-button").style = "display: inline-block !important;";
+  const historyButton = document.querySelector<HTMLElement>("#history-link .history-button");
+  if (!historyButton) {
+    console.error("[YTMD preload] history button not found, skipping display override");
+    return;
+  }
+  historyButton.style = "display: inline-block !important;";
 }
 
 function getYTMTextRun(runs: { text: string }[]) {
@@ -272,13 +285,23 @@ window.addEventListener("load", async () => {
     }, 250);
   });
 
+  // Crash-fest: Kein einzelner YTM-DOM-Abhängiger Schritt darf den
+  // geloadeten View-Flow abbrechen (Google ändert das DOM kontinuierlich).
+  const runStep = async (name: string, step: () => Promise<void> | void) => {
+    try {
+      await step();
+    } catch (error) {
+      console.error(`[YTMD preload] step "${name}" failed:`, error);
+    }
+  };
+
   createStyleSheet();
-  createNavigationMenuArrows();
-  createKeyboardNavigation();
-  await createAdditionalPlayerBarControls();
-  await hideChromecastButton();
-  await hookPlayerApiEvents();
-  overrideHistoryButtonDisplay();
+  await runStep("navigation arrows", createNavigationMenuArrows);
+  await runStep("keyboard navigation", createKeyboardNavigation);
+  await runStep("player bar controls", createAdditionalPlayerBarControls);
+  await runStep("hide chromecast", hideChromecastButton);
+  await runStep("hook player api events", hookPlayerApiEvents);
+  await runStep("history button display", overrideHistoryButtonDisplay);
 
   const integrationScripts: { [integrationName: string]: { [scriptName: string]: string } } = await ipcRenderer.invoke("ytmView:getIntegrationScripts");
 
